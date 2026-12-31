@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # serve per pubblicare la versione con l'APK
     # Un APK per ogni lingua da imparare: «CIAO» (italiano) e «CIAO English».
     # Decisione di Massi: a ogni push solo l'italiano; con «Run workflow» tutti (inglese, russo, arabo, cinese).
     strategy:
@@ -57,6 +59,11 @@ jobs:
       - name: Numero di versione che cresce a ogni build
         run: sed -i "s/<widget /<widget android-versionCode=\"$((100000 + ${{ github.run_number }}))\" /" config.xml
 
+      - name: Avviso «Nuova versione» (numero della build)
+        run: |
+          sed -i 's/var BUILD = 0;/var BUILD = ${{ github.run_number }};/' www/js/aggiorna.js
+          grep -q 'var BUILD = ${{ github.run_number }};' www/js/aggiorna.js
+
       - name: Configura la firma fissa (stessa chiave a ogni build)
         run: |
           cat > build.json <<JSON
@@ -71,3 +78,13 @@ jobs:
         with:
           name: CIAO-${{ matrix.course == 'en' && 'English' || matrix.course == 'ru' && 'Russo' || matrix.course == 'ar' && 'Arabo' || matrix.course == 'zh' && 'Cinese' || 'Italiano' }}-apk
           path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+
+      # Una versione per ogni corso (ciao-it-N, ciao-en-N…): la legge l'app per avvisare che c'e' un aggiornamento
+      - name: Pubblica la versione con l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+          C: ${{ matrix.course }}
+        run: |
+          cp platforms/android/app/build/outputs/apk/debug/app-debug.apk "CIAO-$C-$N.apk"
+          gh release create "ciao-$C-$N" "CIAO-$C-$N.apk" --target "$GITHUB_SHA" --title "CIAO $C build $N" --notes "APK dal commit ${GITHUB_SHA::7}"

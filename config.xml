@@ -4,6 +4,9 @@
   <description>CIAO – Communicator for Immersive Audio-Oral learning. Italian with the direct method: look, listen, answer.</description>
   <content src="index.html" />
   <allow-intent href="market:*" />
+  <!-- avviso «Nuova versione»: legge il numero da GitHub e apre lo scarico nel browser -->
+  <allow-intent href="https://*/*" />
+  <access origin="https://api.github.com" />
   <preference name="Orientation" value="portrait" />
   <preference name="android-minSdkVersion" value="24" />
   <preference name="BackgroundColor" value="0xff0e131d" />
